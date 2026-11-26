@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Xiangqi</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-title" content="Xiangqi" />
+    <meta name="theme-color" content="#0f0f0f" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <script>
+      // Lan dau mo trang chua co service worker nen chua crossOriginIsolated (can cho
+      // Pikafish da luong): dang ky sw.js roi tai lai mot lan.
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+          if (window.crossOriginIsolated) return sessionStorage.removeItem('coi-reload')
+          if (sessionStorage.getItem('coi-reload')) return
+          sessionStorage.setItem('coi-reload', '1')
+          location.reload()
+        })
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-CEfkc48a.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D1Lk_BzN.css">
+  </head>
+  <body data-mode="play">
+    <!-- Icon Material (Apache 2.0), dung lai bang <use href="#i-..."> -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></symbol>
+      <symbol id="i-restart" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></symbol>
+      <symbol id="i-flip" viewBox="0 0 24 24"><path d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3 5 6.99h3V14h2V6.99h3L9 3z"/></symbol>
+      <symbol id="i-ai" viewBox="0 0 24 24"><path d="M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></symbol>
+    </svg>
+
+    <div id="app">
+      <main id="stage">
+        <div id="board-frame"><div id="board"></div></div>
+
+        <!-- Thong bao ngan: noi o giua ban (dai song), khong de len hang quan cuoi -->
+        <div id="toast" hidden><span class="dot"></span><span class="text"></span></div>
+
+        <!-- Het van: the kieu FastTube phu giua ban co -->
+        <div id="over" hidden>
+          <div class="card">
+            <p class="over-title"></p>
+            <p class="over-body"></p>
+            <div class="pills">
+              <button class="pill" data-action="undo">Đi lại</button>
+              <button class="pill" data-action="restart">Về đầu</button>
+              <button class="pill primary" data-action="new">Thế mới</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside id="rail">
+        <section id="rail-play" class="rail-section">
+          <div id="status" class="card">
+            <div class="status-line"><span id="turn-dot" class="dot"></span><span id="turn-text"></span></div>
+            <div id="eval"></div>
+            <div id="eval-sub"></div>
+          </div>
+
+          <div class="tools">
+            <button class="tool" id="btn-hint" title="Gợi ý nước tốt nhất (H)"><svg><use href="#i-hint" /></svg><span>Gợi ý</span></button>
+            <button class="tool" id="btn-undo" title="Đi lại (U)"><svg><use href="#i-undo" /></svg><span>Đi lại</span></button>
+            <button class="tool" id="btn-ai-r" aria-pressed="false" title="Máy cầm quân Đỏ (D)"><svg><use href="#i-ai" /></svg><span><i class="dot" data-side="r"></i>AI Đỏ</span></button>
+            <button class="tool" id="btn-ai-b" aria-pressed="false" title="Máy cầm quân Đen (B)"><svg><use href="#i-ai" /></svg><span><i class="dot" data-side="b"></i>AI Đen</span></button>
+            <button class="tool" id="btn-restart" title="Về thế ban đầu (R)"><svg><use href="#i-restart" /></svg><span>Về đầu</span></button>
+            <button class="tool" id="btn-flip" title="Lật bàn (F)"><svg><use href="#i-flip" /></svg><span>Lật</span></button>
+            <button class="tool" id="btn-setup" title="Xếp cờ (E)"><svg><use href="#i-edit" /></svg><span>Xếp cờ</span></button>
+            <button class="tool" id="btn-menu" title="Menu (M)"><svg><use href="#i-menu" /></svg><span>Menu</span></button>
+          </div>
+
+          <button id="btn-moves" class="card" title="Xem nước đi (N)">
+            <span class="section-label">Nước đi</span>
+            <span class="last"></span>
+            <span class="count"></span>
+          </button>
+        </section>
+
+        <section id="rail-setup" class="rail-section" hidden>
+          <p class="section-label">Xếp cờ</p>
+          <div id="palette"></div>
+        </section>
+      </aside>
+    </div>
+
+    <dialog id="dlg-menu">
+      <h2>Xiangqi Q25</h2>
+      <p class="engine-name muted"></p>
+      <div class="list">
+        <button data-action="save">Lưu thế này…</button>
+        <button data-action="saved">Thế đã lưu…</button>
+        <button data-action="import-fen">Nhập FEN…</button>
+        <button data-action="copy-fen">Sao chép FEN hiện tại</button>
+        <button data-action="settings">Cài đặt…</button>
+        <button data-action="help">Phím tắt…</button>
+      </div>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+    <dialog id="dlg-save">
+      <h2>Lưu thế cờ</h2>
+      <p class="muted">Lưu thế ban đầu của ván đang chơi.</p>
+      <input id="save-name" type="text" maxlength="60" />
+      <div class="pills">
+        <button class="pill" data-close>Huỷ</button>
+        <button class="pill primary" id="save-ok">Lưu</button>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-saved">
+      <h2>Thế đã lưu</h2>
+      <p id="saved-empty" class="muted" hidden>Chưa lưu thế nào. Mở Menu → Lưu thế này khi đang chơi.</p>
+      <ul id="saved-list"></ul>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+    <dialog id="dlg-settings">
+      <h2>Cài đặt</h2>
+      <p class="section-label">Máy</p>
+      <div class="form">
+        <label>Thời gian nghĩ
+          <select id="set-movetime">
+            <option value="500">0,5 giây</option>
+            <option value="1000">1 giây</option>
+            <option value="2000">2 giây</option>
+            <option value="5000">5 giây</option>
+            <option value="10000">10 giây</option>
+          </select>
+        </label>
+        <label>Số luồng <select id="set-threads"></select></label>
+        <label>Bộ nhớ băm
+          <select id="set-hash">
+            <option value="16">16 MB</option>
+            <option value="32">32 MB</option>
+            <option value="64">64 MB</option>
+            <option value="128">128 MB</option>
+            <option value="256">256 MB</option>
+          </select>
+        </label>
+        <label>Hiện đánh giá <input id="set-eval" type="checkbox" class="switch" /></label>
+      </div>
+      <p class="section-label">Hiển thị</p>
+      <div class="form">
+        <label>Kiểu quân
+          <select id="set-pieces">
+            <option value="wikimedia">Wikimedia</option>
+            <option value="traditional">Truyền thống</option>
+            <option value="graphic">Hình vẽ</option>
+            <option value="wikipedia">Wikipedia</option>
+          </select>
+        </label>
+      </div>
+      <button class="pill wide" data-close>Xong</button>
+    </dialog>
+
+    <dialog id="dlg-moves">
+      <h2>Nước đi</h2>
+      <p class="muted">Chọn một nước để quay lại thế cờ ngay sau nước đó. Quay lại sẽ tắt AI.</p>
+      <ol id="move-list"></ol>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+    <dialog id="dlg-setup">
+      <h2>Xếp cờ</h2>
+      <div class="list">
+        <button data-action="edit-empty">Bàn trống</button>
+        <button data-action="edit-kings">Chỉ còn hai Tướng</button>
+        <button data-action="edit-start">Bàn cờ ban đầu</button>
+        <button data-action="edit-fen">Nhập / xuất FEN…</button>
+        <button data-action="edit-cancel">Huỷ, quay lại ván đang chơi</button>
+      </div>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+    <dialog id="dlg-fen">
+      <h2>FEN</h2>
+      <textarea id="fen-text" rows="4" spellcheck="false" autocapitalize="off"></textarea>
+      <p id="fen-msg" class="muted"><span class="dot"></span><span class="text"></span></p>
+      <div class="pills">
+        <button class="pill" id="fen-copy">Sao chép</button>
+        <button class="pill primary" id="fen-apply">Áp dụng</button>
+      </div>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+    <dialog id="dlg-help">
+      <h2>Phím tắt</h2>
+      <table class="keys">
+        <tr><th>Trackpad</th><td>Di chuyển con trỏ trên bàn</td></tr>
+        <tr><th>Enter · Space</th><td>Chọn / đi quân tại con trỏ</td></tr>
+        <tr><th>H · U · R · F</th><td>Gợi ý · Đi lại · Về đầu · Lật</td></tr>
+        <tr><th>D · B</th><td>Bật/tắt AI cho Đỏ · cho Đen</td></tr>
+        <tr><th>N</th><td>Xem nước đi, quay lại một nước bất kỳ</td></tr>
+        <tr><th>E · M · S · L</th><td>Xếp cờ · Menu · Lưu · Thế đã lưu</td></tr>
+      </table>
+      <p class="section-label">Khi xếp cờ</p>
+      <table class="keys">
+        <tr><th>k a b n r c p</th><td>Đặt quân Đen tại con trỏ</td></tr>
+        <tr><th>K A B N R C P</th><td>Đặt quân Đỏ (chữ hoa)</td></tr>
+        <tr><th>X · Del</th><td>Xoá quân tại con trỏ</td></tr>
+        <tr><th>G</th><td>Kiểm tra và bắt đầu chơi</td></tr>
+      </table>
+      <p class="muted">Tướng K · Sĩ A · Tượng B · Mã N · Xe R · Pháo C · Tốt P, theo ký hiệu FEN. Chưa đi nước nào thì chạm quân bên nào, bên đó đi trước.</p>
+      <button class="pill wide" data-close>Đóng</button>
+    </dialog>
+
+  </body>
+</html>
